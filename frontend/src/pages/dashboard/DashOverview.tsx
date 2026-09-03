@@ -14,32 +14,111 @@ import { useAuth } from '../../hooks/useAuth';
 import { Tag, Spinner } from '../../components/ui';
 import { campaignsApi, type CampaignRow, type DashboardSummary, normalizeCtr, normalizeRoas } from '../../api/campaigns';
 import { aiApi } from '../../api/ai';
+import { creativeApi } from '../../api/creative';
+
+function HomeHero({ navigate }: { navigate: (p: string) => void }) {
+  const [thumbs, setThumbs] = useState<any[]>([]);
+  useEffect(() => { creativeApi.list().then(l => setThumbs(l.slice(0, 4))).catch(() => {}); }, []);
+  return (
+    <div className="cv-fade-in" style={{ position: 'relative', borderRadius: 24, padding: 'clamp(28px,4vw,46px)', marginBottom: 26, overflow: 'hidden', background: 'radial-gradient(120% 140% at 0% 0%, #8b6bff 0%, #6b3ff0 42%, #3f2bb8 78%, #1a1440 100%)' }}>
+      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(60% 90% at 100% 0%, #4da6ff33, transparent 60%)', pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', inset: 0, opacity: 0.4, background: 'radial-gradient(circle at 1px 1px, #ffffff14 1px, transparent 0) 0 0/26px 26px', pointerEvents: 'none' }} />
+      <div style={{ position: 'relative', zIndex: 2, maxWidth: 600 }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 11, fontWeight: 700, color: '#fff', letterSpacing: 1.5, textTransform: 'uppercase', background: 'rgba(255,255,255,.14)', border: '1px solid rgba(255,255,255,.22)', borderRadius: 999, padding: '5px 12px', marginBottom: 16, backdropFilter: 'blur(6px)' }}>✦ Conversia Studio</div>
+        <h1 style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 'clamp(28px,4.4vw,46px)', color: '#fff', lineHeight: 1.03, letterSpacing: -0.5, margin: '0 0 14px' }}>Creá anuncios que venden,<br />con Inteligencia Artificial</h1>
+        <p style={{ fontSize: 15.5, color: 'rgba(255,255,255,.82)', margin: '0 0 24px', lineHeight: 1.55, maxWidth: 500 }}>Subí tu producto y obtené una campaña completa — imágenes, video UGC, copy y formatos para Meta — en minutos, sin diseñador.</p>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <button onClick={() => navigate('/dashboard/creatives')} className="cv-lift" style={{ background: '#fff', color: '#4a2fd0', border: 'none', borderRadius: 13, padding: '13px 24px', fontWeight: 800, fontSize: 14.5, cursor: 'pointer', boxShadow: '0 10px 24px -8px #0007' }}>+ Crear campaña</button>
+          <button onClick={() => navigate('/dashboard/projects')} className="cv-lift" style={{ background: 'rgba(255,255,255,.12)', color: '#fff', border: '1px solid rgba(255,255,255,.3)', borderRadius: 13, padding: '13px 22px', fontWeight: 700, fontSize: 14.5, cursor: 'pointer', backdropFilter: 'blur(6px)' }}>Mis proyectos</button>
+        </div>
+      </div>
+      {/* Vitrina: tus creativos flotando (o marcos vacíos elegantes) */}
+      <div style={{ position: 'absolute', right: 'clamp(-40px,-2vw,-10px)', top: '50%', transform: 'translateY(-50%)', display: 'flex', gap: 12, zIndex: 1 }} className="hero-thumbs">
+        {[0, 1, 2, 3].map(i => {
+          const it = thumbs[i];
+          return (
+            <div key={i} className="cv-thumb" style={{ width: 104, height: 176, borderRadius: 16, overflow: 'hidden', transform: `translateY(${i % 2 ? 18 : -18}px) rotate(${i % 2 ? 2 : -2}deg)`, border: '1px solid rgba(255,255,255,.28)', background: 'rgba(255,255,255,.1)', boxShadow: '0 16px 40px -16px #000a', backdropFilter: 'blur(2px)' }}>
+              {it?.video_url ? <video src={it.video_url} muted loop autoPlay playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                : it?.output_url ? <img src={it.output_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(160deg,#ffffff22,#ffffff08)' }} />}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const TOOLS = [
+  { emoji: '🎬', name: 'Campaña UGC', desc: 'Video con persona IA usando tu producto', to: '/dashboard/creatives', grad: 'linear-gradient(135deg,#7c5cfc,#4a2fd0)' },
+  { emoji: '🖼️', name: 'Anuncio de imagen', desc: 'Tu producto en creativos publicitarios', to: '/dashboard/creatives', grad: 'linear-gradient(135deg,#4da6ff,#2b6fd0)' },
+  { emoji: '🎥', name: 'Video de producto', desc: 'Animá tu imagen en un reel', to: '/dashboard/creatives', grad: 'linear-gradient(135deg,#ff6ea9,#c92e7a)' },
+  { emoji: '🧑‍🎤', name: 'Avatares', desc: 'Elegí o subí tu creador virtual', to: '/dashboard/brand', grad: 'linear-gradient(135deg,#00d68f,#00a06a)' },
+  { emoji: '✍️', name: 'Copy publicitario', desc: 'Hooks, títulos, descripciones y CTA', to: '/dashboard/creatives', grad: 'linear-gradient(135deg,#ffb347,#e6902a)' },
+  { emoji: '🎨', name: 'Mi marca', desc: 'Productos, voces y kit de marca', to: '/dashboard/brand', grad: 'linear-gradient(135deg,#a78bfa,#7c5cfc)' },
+  { emoji: '🗂️', name: 'Proyectos', desc: 'Tus campañas guardadas', to: '/dashboard/projects', grad: 'linear-gradient(135deg,#5eead4,#14b8a6)' },
+  { emoji: '📊', name: 'Reportes', desc: 'Rendimiento de tus campañas', to: '/dashboard/reports', grad: 'linear-gradient(135deg,#818cf8,#4f46e5)' },
+];
+
+function HomeTools({ navigate }: { navigate: (p: string) => void }) {
+  return (
+    <div style={{ marginBottom: 30 }}>
+      <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 18, marginBottom: 16 }}>Herramientas</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(250px,1fr))', gap: 14 }}>
+        {TOOLS.map(t => (
+          <button key={t.name} onClick={() => navigate(t.to)} className="cv-card" style={{ textAlign: 'left', display: 'flex', gap: 14, alignItems: 'center', padding: 18, cursor: 'pointer', position: 'relative' }}>
+            <div style={{ width: 46, height: 46, borderRadius: 13, background: t.grad, display: 'grid', placeItems: 'center', fontSize: 22, flexShrink: 0, boxShadow: '0 8px 20px -8px #0009' }}>{t.emoji}</div>
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={{ fontWeight: 700, fontSize: 14.5, color: '#e8e8f4' }}>{t.name}</div>
+              <div style={{ fontSize: 12, color: '#666688', marginTop: 2 }}>{t.desc}</div>
+            </div>
+            <span style={{ color: '#666688', fontSize: 16, opacity: 0.7 }}>→</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function HomeGallery({ navigate }: { navigate: (p: string) => void }) {
+  const [items, setItems] = useState<any[] | null>(null);
+  useEffect(() => { creativeApi.list().then(setItems).catch(() => setItems([])); }, []);
+  return (
+    <div style={{ marginBottom: 30 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+        <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 18 }}>Tus creativos</div>
+        <button onClick={() => navigate('/dashboard/creatives')} className="cv-lift" style={{ background: 'transparent', border: '1px solid #1c1c2e', color: '#e8e8f4', borderRadius: 10, padding: '7px 14px', fontSize: 12.5, fontWeight: 600, cursor: 'pointer' }}>Ver todos →</button>
+      </div>
+      {items && items.length === 0 ? (
+        <div className="cv-card" style={{ padding: 52, textAlign: 'center', color: '#666688' }}>
+          <div style={{ fontSize: 32, marginBottom: 10 }}>✨</div>
+          <div style={{ color: '#e8e8f4', fontWeight: 700, marginBottom: 4 }}>Tu galería está vacía</div>
+          <div style={{ fontSize: 14, marginBottom: 16 }}>Generá tu primera campaña y empezá a crear contenido que vende.</div>
+          <button onClick={() => navigate('/dashboard/creatives')} className="cv-lift" style={{ background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', color: '#fff', border: 'none', borderRadius: 11, padding: '11px 20px', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>+ Crear campaña</button>
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(158px,1fr))', gap: 14 }}>
+          {(items ?? []).slice(0, 12).map(it => (
+            <div key={it.id} onClick={() => navigate('/dashboard/creatives')} className="cv-card cv-thumb" style={{ overflow: 'hidden', cursor: 'pointer', padding: 0 }}>
+              <div style={{ aspectRatio: '3/4', background: '#16162a', overflow: 'hidden' }}>
+                {it.video_url ? <video src={it.video_url} muted loop playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  : it.output_url ? <img src={it.output_url} alt={it.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  : <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: '#333355' }}>🎨</div>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /* ── Mock data ──────────────────────────────────────────────────────────────── */
 
-const MOCK_CAMPAIGNS: CampaignRow[] = [
-  { id: '1', name: 'Zapatillas Nike Air - Reels',    status: 'active',     daily_budget_cents: 2500, total_spent_cents: 31200, ctr: '4.2', cpc_cents: 38,  leads: 82,  roas: '4.1', impressions: 18000, clicks: 756,  created_at: '' },
-  { id: '2', name: 'Bolsos importados - Stories',    status: 'active',     daily_budget_cents: 1500, total_spent_cents: 19800, ctr: '3.8', cpc_cents: 52,  leads: 38,  roas: '3.2', impressions: 9200,  clicks: 350,  created_at: '' },
-  { id: '3', name: 'Ropa de invierno - Feed',        status: 'paused',     daily_budget_cents: 1000, total_spent_cents: 8700,  ctr: '1.9', cpc_cents: 110, leads: 9,   roas: '1.2', impressions: 4500,  clicks: 86,   created_at: '' },
-  { id: '4', name: 'Tecnología gaming - Carrusel',   status: 'optimizing', daily_budget_cents: 4000, total_spent_cents: 52000, ctr: '5.1', cpc_cents: 29,  leads: 179, roas: '5.8', impressions: 32000, clicks: 1632, created_at: '' },
-];
-
-const MOCK_INSIGHTS = [
-  { type: 'scale',    title: 'Gaming Carrusel: ROAS 5.8x',     detail: 'Subir presupuesto a $60/día', action: 'Escalar campaña',     priority: 'high' },
-  { type: 'pause',    title: 'Ropa invierno: CTR 1.9%',        detail: 'ROAS 1.2x → Pausar y revisar hook', action: 'Pausar',          priority: 'high' },
-  { type: 'optimize', title: 'Audiencia mujer 18-34',           detail: 'Convierte 2.3x más → Aumentar bid', action: 'Optimizar',       priority: 'medium' },
-  { type: 'info',     title: "Hook 'Últimas unidades'",         detail: 'CTR +40% vs otras campañas',        action: 'Aplicar a todas', priority: 'medium' },
-];
-
-const PERF_DATA = [
-  { day: 'Lun', roas: 3.2, leads: 18, ctr: 2.8 },
-  { day: 'Mar', roas: 3.8, leads: 24, ctr: 3.1 },
-  { day: 'Mié', roas: 4.1, leads: 31, ctr: 3.5 },
-  { day: 'Jue', roas: 3.7, leads: 22, ctr: 3.0 },
-  { day: 'Vie', roas: 4.6, leads: 38, ctr: 4.2 },
-  { day: 'Sáb', roas: 5.1, leads: 45, ctr: 5.1 },
-  { day: 'Dom', roas: 4.8, leads: 40, ctr: 4.7 },
-];
+// Datos reales — arrancan vacíos hasta que haya campañas/generaciones.
+const MOCK_CAMPAIGNS: CampaignRow[] = [];
+const MOCK_INSIGHTS: any[] = [];
+const PERF_DATA: { day: string; roas: number; leads: number; ctr: number }[] = [];
 
 const SPARKLINE_DATA = {
   roas:    [3, 5, 4, 7, 6, 8, 9, 11],
@@ -190,27 +269,14 @@ export default function DashOverview() {
   return (
     <div className="content">
 
-      {/* ── Header ──────────────────────────────────────────────────────────── */}
-      <motion.div {...fadeUp(0)} className="flex items-end justify-between mb-6 flex-wrap gap-3">
-        <div>
-          <h2 className="font-syne font-extrabold text-[22px] text-text leading-tight mb-1">
-            {greeting()}, {firstName} 👋
-          </h2>
-          <p className="text-[13px] text-muted">
-            {loading
-              ? 'Cargando métricas...'
-              : `${activeCount} campañas activas · ${leadsToday > 0 ? `${leadsToday} leads hoy` : 'Sin leads hoy'}`}
-          </p>
-        </div>
-        <button
-          onClick={() => navigate('/dashboard/new-campaign')}
-          className="btn btn-p flex items-center gap-2"
-          style={{ fontSize: 13 }}
-        >
-          <Sparkles size={14} />
-          Nueva campaña
-        </button>
-      </motion.div>
+      {/* ── Home: hero + herramientas + galería ─────────────────────────────── */}
+      <div style={{ fontSize: 13, color: '#666688', marginBottom: 14 }}>{greeting()}, {firstName} 👋</div>
+      <HomeHero navigate={navigate} />
+      <HomeTools navigate={navigate} />
+      <HomeGallery navigate={navigate} />
+
+      {/* ── Resumen (métricas) ──────────────────────────────────────────────── */}
+      <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 17, marginBottom: 14 }}>Resumen</div>
 
       {/* ── KPI cards ───────────────────────────────────────────────────────── */}
       <div className="g4 mb-5">

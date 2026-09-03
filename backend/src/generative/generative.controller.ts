@@ -29,7 +29,29 @@ export class GenerativeController {
       body.format ?? '9:16',
       body.hook,
     );
-    return { data: { imageBase64 } };
+    return { imageBase64 };
+  }
+
+  @Post('openai-image')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Generar imagen con OpenAI gpt-image-1 (key server-side)' })
+  async generateOpenAIImage(@Body() body: {
+    product: string;
+    style?: string;
+    format?: '9:16' | '4:5' | '1:1';
+    hook?: string;
+    description?: string;
+    prompt?: string;
+  }) {
+    const imageBase64 = await this.svc.generateOpenAIImage(
+      body.product ?? 'producto',
+      body.style ?? 'Producto hero',
+      body.format ?? '9:16',
+      body.hook,
+      body.description,
+      body.prompt,
+    );
+    return { imageBase64 };
   }
 
   @Post('image-prompt')
@@ -53,7 +75,7 @@ export class GenerativeController {
       imageBase64: body.imageBase64,
       mimeType:    body.mimeType,
     });
-    return { data: { prompt } };
+    return { prompt };
   }
 
   @Post('video')
@@ -69,6 +91,6 @@ export class GenerativeController {
       body.format ?? '9:16',
       body.movement ?? 'zoom_in',
     );
-    return { data: { videoBase64 } };
+    return { videoBase64 };
   }
 }

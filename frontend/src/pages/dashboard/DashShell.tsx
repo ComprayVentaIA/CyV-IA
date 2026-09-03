@@ -2,10 +2,10 @@ import { useState, useRef, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  LayoutDashboard, Megaphone, Sparkles, Wand2, Brain,
+  LayoutDashboard, Megaphone, Sparkles, Wand2,
   BarChart3, Plug, CreditCard, User, Settings,
   LogOut, Bell, Search, Plus, X, ChevronLeft,
-  Zap, TrendingUp,
+  Zap, TrendingUp, FolderOpen, Palette,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
@@ -14,12 +14,14 @@ const NAV_MAIN = [
   { path: '/dashboard/campaigns',    label: 'Campañas',      icon: Megaphone },
   { path: '/dashboard/new-campaign', label: 'Nueva campaña', icon: Sparkles },
   { path: '/dashboard/creatives',    label: 'Creativos IA',  icon: Wand2 },
-  { path: '/dashboard/conversia-ia', label: 'Conversia IA',  icon: Brain, highlight: true },
+  { path: '/dashboard/projects',     label: 'Proyectos',     icon: FolderOpen },
+  { path: '/dashboard/brand',        label: 'Mi marca',      icon: Palette },
   { path: '/dashboard/reports',      label: 'Reportes',      icon: BarChart3 },
   { path: '/dashboard/integrations', label: 'Integraciones', icon: Plug },
 ];
 
 const NAV_ACCOUNT = [
+  { path: '/dashboard/credits', label: 'Créditos',    icon: Zap },
   { path: '/dashboard/billing', label: 'Facturación', icon: CreditCard },
   { path: '/dashboard/profile', label: 'Mi perfil',   icon: User },
 ];
@@ -29,7 +31,6 @@ const BOTTOM_NAV = [
   { path: '/dashboard/campaigns',    label: 'Campañas',  icon: Megaphone },
   { path: '/dashboard/new-campaign', label: 'Crear',     icon: Sparkles },
   { path: '/dashboard/creatives',    label: 'Creativos', icon: Wand2 },
-  { path: '/dashboard/conversia-ia', label: 'IA',        icon: Brain },
 ];
 
 const SIDEBAR_W  = 232;
@@ -83,7 +84,7 @@ export default function DashShell() {
           'relative flex items-center gap-3 w-full text-left rounded-xl transition-all duration-150 group',
           mini ? 'justify-center px-0 py-3' : 'px-3 py-2.5',
           active
-            ? 'bg-accent/10 text-accent font-medium'
+            ? 'text-accent font-semibold bg-gradient-to-r from-[#7c5cfc26] to-[#7c5cfc08] shadow-[0_0_0_1px_#7c5cfc2e]'
             : hl
             ? 'text-[#9d80ff] border border-[#7c5cfc33] bg-gradient-to-r from-[#7c5cfc08] to-[#4da6ff08]'
             : 'text-muted hover:bg-surface2 hover:text-text',

@@ -1,381 +1,155 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Plan } from '../types';
 
-const PLANS: Plan[] = [
-  { id: 'starter', name: 'Starter', price: 49, featured: false,
-    features: ['20 campañas/mes', '50 creativos IA', 'Reportes automáticos', 'Dashboard básico', 'Soporte email'],
-    no: ['Múltiples cuentas Meta', 'Optimización avanzada IA', 'Subusuarios'] },
-  { id: 'growth', name: 'Growth', price: 99, featured: true,
-    features: ['Campañas ilimitadas', 'Creativos IA ilimitados', 'Optimización IA avanzada', 'Dashboard premium', '3 cuentas Meta', '2 subusuarios', 'Informe IA diario'],
-    no: ['IA avanzada + custom', 'Acceso API'] },
-  { id: 'scale', name: 'Scale', price: 199, featured: false,
-    features: ['Todo de Growth', 'IA avanzada + custom', 'Automatizaciones ilimitadas', 'Prioridad máxima IA', 'Reportes avanzados', '10 subusuarios', 'Acceso API completo'],
-    no: [] },
+const P = {
+  bg: '#000', card: '#0f0f1c', bg2: '#0a0a14', border: '#1c1c2e', border2: '#2a2a42',
+  text: '#f3f1fb', muted: '#a49ec4', dim: '#6d6790', violet: '#7c5cfc', violet2: '#8878ff', violetD: '#4a2fd0', green: '#2fd39b', blue: '#4b9bff',
+};
+const PLAT: Record<string, string> = { Meta: '#1877f2', 'Google Ads': '#ea9e34', Instagram: '#e1306c', TikTok: '#25d0c0' };
+
+// Imágenes del cliente (2–9, 11). El Hero (1) es propio; la 10 es Precios.
+const SECTIONS: { n: number; label: string }[] = [
+  { n: 2, label: 'Problema' }, { n: 3, label: 'Cómo funciona' }, { n: 4, label: 'Inteligencia' },
+  { n: 5, label: 'Generación de creativos' }, { n: 6, label: 'Resultados' }, { n: 7, label: 'Integraciones' },
+  { n: 8, label: 'Beneficios' }, { n: 9, label: 'Testimonios' },
 ];
 
-const TICKER = ['8.4× ROAS promedio', '+340% más leads', '92% tasa de entrega', '-68% costo por lead', '10 min de producto a campaña', 'Sin conocimientos técnicos', 'Directo a WhatsApp'];
-
-const FEATURES = [
-  { icon: '🤖', title: 'IA genera tus creativos', desc: 'Videos, imágenes y reels en todos los formatos. Hooks virales, subtítulos automáticos. Solo das el producto.' },
-  { icon: '🎯', title: 'Campañas en un click', desc: 'La IA configura segmentación, presupuesto, copies y CTA. Publica directo en Meta sin tocar Business Manager.' },
-  { icon: '💬', title: 'Leads directo a WhatsApp', desc: 'Cada anuncio redirige con mensaje personalizado. Tracking completo de cada conversación.' },
-  { icon: '📊', title: 'Dashboard en tiempo real', desc: 'ROI, CTR, CPC y conversiones en un lugar. Sincronización automática con Meta Ads cada hora.' },
-  { icon: '📧', title: 'Informe IA diario', desc: 'Qué pausar, qué escalar y por qué — análisis completo con recomendaciones a las 20:00 hs.' },
-  { icon: '🔄', title: 'Optimización continua', desc: 'La IA detecta campañas bajo rendimiento y propone mejoras. Vos aprobás con un click.' },
+const PLANS = [
+  { name: 'Starter', price: 19, cr: 100, feats: ['100 créditos por mes', 'Imágenes y copy con IA', 'Soporte por email'], featured: false },
+  { name: 'Pro', price: 39, cr: 250, feats: ['250 créditos por mes', 'Video y UGC con IA', 'Campañas completas'], featured: true },
+  { name: 'Business', price: 79, cr: 600, feats: ['600 créditos por mes', 'Todo lo de Pro', 'Prioridad de generación'], featured: false },
 ];
 
-const TESTIMONIALS = [
-  { name: 'Martina G.', role: 'Tienda de ropa · Buenos Aires', text: 'Pasé de gastar $500 al mes sin resultados, a generar 180 leads en la primera semana. El ROAS se fue a 9x.', avatar: 'M' },
-  { name: 'Lucas F.', role: 'Importadora de tecnología', text: 'La IA genera los videos solos y los publica. Antes tardaba 2 días en un creativo. Ahora lo hago en 10 minutos.', avatar: 'L' },
-  { name: 'Caro M.', role: 'Marca de calzado', text: 'El informe diario me dice exactamente qué pausar y qué escalar. Es como tener un analista propio las 24 hs.', avatar: 'C' },
-];
+const btnPrimary: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: `linear-gradient(135deg,${P.violet},${P.violetD})`, color: '#fff', border: 'none', borderRadius: 12, padding: '11px 20px', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' };
+const btnGhost: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,.05)', color: P.text, border: `1px solid ${P.border2}`, borderRadius: 12, padding: '11px 18px', fontWeight: 600, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' };
 
-function useInView(threshold = 0.15) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [v, setV] = useState(false);
-  useEffect(() => {
-    const el = ref.current; if (!el) return;
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setV(true); obs.disconnect(); } }, { threshold });
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [threshold]);
-  return { ref, v };
+function Logo({ size = 30 }: { size?: number }) {
+  return <span style={{ display: 'inline-grid', placeItems: 'center', width: size, height: size, borderRadius: size * .28, background: `linear-gradient(135deg,${P.violet},${P.violetD})`, color: '#fff', fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: size * .5, boxShadow: `0 8px 20px -8px ${P.violet}` }}>✦</span>;
 }
-
-function Fade({ children, delay = 0, y = 24 }: { children: ReactNode; delay?: number; y?: number }) {
-  const { ref, v } = useInView();
+function Area() {
+  const line = 'M0,86 C34,74 52,84 78,64 C104,46 120,58 150,42 C180,28 200,36 232,26 C262,17 282,22 320,10';
   return (
-    <div ref={ref} style={{ opacity: v ? 1 : 0, transform: v ? 'none' : `translateY(${y}px)`, transition: `opacity .65s ease ${delay}ms, transform .65s ease ${delay}ms` }}>
-      {children}
+    <svg viewBox="0 0 320 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%', display: 'block' }}>
+      <defs><linearGradient id="lpag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={P.violet} stopOpacity=".34" /><stop offset="1" stopColor={P.violet} stopOpacity="0" /></linearGradient></defs>
+      <path d={line + ' L320,100 L0,100 Z'} fill="url(#lpag)" />
+      <path d={line} fill="none" stroke={P.violet} strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="150" cy="42" r="4.5" fill="#fff" stroke={P.violet} strokeWidth="2.5" />
+    </svg>
+  );
+}
+function KPI({ label, value, delta }: { label: string; value: string; delta: string }) {
+  return <div style={{ background: P.bg2, border: `1px solid ${P.border}`, borderRadius: 12, padding: '11px 13px' }}><div style={{ fontSize: 10.5, color: P.dim }}>{label}</div><div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 18 }}>{value}</div><div style={{ fontSize: 10.5, color: P.green }}>↑ {delta}</div></div>;
+}
+const RAIL = ['Inicio', 'Resumen', 'Campañas', 'Anuncios', 'Creativos', 'Reportes', 'Audiencias', 'Configuración'];
+function HeroDash() {
+  return (
+    <div style={{ background: P.card, border: `1px solid ${P.border2}`, borderRadius: 18, overflow: 'hidden', boxShadow: '0 40px 90px -50px #000', display: 'flex', minHeight: 300 }}>
+      <div style={{ width: 132, flexShrink: 0, borderRight: `1px solid ${P.border}`, padding: '14px 9px', background: P.bg2 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '0 5px 13px' }}><Logo size={20} /><span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 12 }}>CONVERSIA</span></div>
+        {RAIL.map(r => <div key={r} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '6px 8px', borderRadius: 8, fontSize: 11, marginBottom: 2, color: r === 'Resumen' ? P.text : P.dim, background: r === 'Resumen' ? `${P.violet}22` : 'transparent', fontWeight: r === 'Resumen' ? 700 : 500 }}><span style={{ width: 5, height: 5, borderRadius: 2, background: r === 'Resumen' ? P.violet : P.border2 }} />{r}</div>)}
+      </div>
+      <div style={{ flex: 1, minWidth: 0, padding: 15 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}><div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 14 }}>Rendimiento general</div><div style={{ fontSize: 11, color: P.muted, border: `1px solid ${P.border}`, borderRadius: 8, padding: '5px 10px' }}>Últimos 7 días ▾</div></div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 8, marginBottom: 12 }}>
+          <KPI label="Gasto total" value="$1.297" delta="12%" /><KPI label="Ventas" value="147" delta="21%" /><KPI label="ROAS" value="4,1x" delta="18%" /><KPI label="CPA medio" value="$6,7k" delta="8%" />
+        </div>
+        <div style={{ background: P.bg2, border: `1px solid ${P.border}`, borderRadius: 12, padding: 12, marginBottom: 12 }}><div style={{ fontSize: 11.5, color: P.muted, marginBottom: 6 }}>Ingresos generados · <b style={{ color: P.text }}>$11,4K</b></div><div style={{ height: 108 }}><Area /></div></div>
+        <div style={{ background: P.bg2, border: `1px solid ${P.border}`, borderRadius: 12, padding: 12, display: 'flex', gap: 14, flexWrap: 'wrap' }}>{[['Meta', '42%'], ['Google Ads', '28%'], ['Instagram', '20%'], ['TikTok', '10%']].map(([n, p]) => <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}><span style={{ width: 15, height: 15, borderRadius: 5, background: PLAT[n] ?? P.violet }} />{n}<b style={{ color: P.muted }}>{p}</b></div>)}</div>
+      </div>
     </div>
   );
+}
+function Tag({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  return <div className="lp-tag" style={{ position: 'absolute', display: 'flex', alignItems: 'center', gap: 7, background: '#14121f', border: `1px solid ${P.border2}`, borderRadius: 11, padding: '9px 13px', fontSize: 12.5, fontWeight: 600, color: P.text, boxShadow: '0 16px 34px -18px #000', ...style }}>{children}</div>;
+}
+
+function Hero({ toRegister, toLogin, go }: { toRegister: () => void; toLogin: () => void; go: (id: string) => void }) {
+  return (
+    <section style={{ position: 'relative', overflow: 'hidden', padding: 'clamp(16px,3vw,32px) clamp(16px,4vw,40px) 20px' }}>
+      <div style={{ position: 'absolute', top: -180, right: -120, width: 600, height: 600, background: `radial-gradient(circle,${P.violet}22,transparent 62%)`, filter: 'blur(20px)', pointerEvents: 'none' }} />
+      <div style={{ maxWidth: 1240, margin: '0 auto', position: 'relative', zIndex: 2 }}>
+        <nav style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 'clamp(24px,4vw,56px)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Logo /><span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 20 }}>CONVERSIA</span></div>
+          <div style={{ display: 'flex', gap: 22, marginLeft: 12 }} className="lp-navlinks">
+            {[['Producto', 'sec-8'], ['Cómo funciona', 'sec-3'], ['Resultados', 'sec-6'], ['Precios', 'sec-10']].map(([l, a]) => <button key={l} onClick={() => go(a)} style={{ background: 'none', border: 'none', color: P.muted, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>{l}</button>)}
+          </div>
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: 10 }}><button onClick={toLogin} style={btnGhost}>Iniciar sesión</button><button onClick={toRegister} style={btnPrimary}>Empezar gratis</button></div>
+        </nav>
+        <div style={{ display: 'grid', gridTemplateColumns: '1.05fr .95fr', gap: 40, alignItems: 'center' }} className="lp-hero">
+          <div>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12.5, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: P.violet2, background: `${P.violet}1c`, border: `1px solid ${P.violet}3a`, borderRadius: 999, padding: '7px 15px' }}>🚀 La plataforma para tu publicidad</span>
+            <h1 style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1.05, fontSize: 'clamp(30px,4.2vw,50px)', color: P.text, margin: '20px 0 18px' }}>Tu próximo cliente no debería depender de horas de trabajo. <span style={{ color: P.violet2 }}>Dejá que la IA cree, publique y optimice tus campañas.</span></h1>
+            <p style={{ color: P.muted, fontSize: 17, lineHeight: 1.6, margin: '0 0 26px', maxWidth: 520 }}>Subí tu producto. Creá una campaña en 2 minutos. Conversia se encarga de todo el trabajo pesado: desde los creativos y copys hasta la segmentación y el análisis.</p>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 22 }}>
+              <button onClick={toRegister} style={{ ...btnPrimary, padding: '15px 26px', fontSize: 15.5, boxShadow: `0 14px 34px -12px ${P.violet}aa` }}>Empezar gratis →</button>
+              <button onClick={() => go('sec-3')} style={{ ...btnGhost, padding: '15px 24px', fontSize: 15.5 }}>Ver cómo funciona</button>
+            </div>
+            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>{['Sin tarjeta de crédito', 'Configuración en minutos', 'Control total de tu gasto'].map(c => <span key={c} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: P.muted }}><span style={{ color: P.green }}>✓</span>{c}</span>)}</div>
+          </div>
+          <div style={{ position: 'relative' }} className="lp-herovis">
+            <HeroDash />
+            <Tag style={{ top: -14, left: 18 }}>🎯 Audiencia lograda</Tag>
+            <Tag style={{ bottom: 64, left: -18 }}>📣 +4 creativos publicados</Tag>
+            <Tag style={{ bottom: 6, right: 26 }}>✅ Optimización con IA habilitada</Tag>
+            <Tag style={{ top: '46%', right: -20 }}>📈 Reportes generados</Tag>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Pricing({ onRegister }: { onRegister: () => void }) {
+  return (
+    <section id="sec-10" style={{ padding: 'clamp(24px,4vw,50px) 0' }}>
+      <div style={{ maxWidth: 1320, margin: '0 auto', padding: '0 clamp(16px,4vw,40px)' }}>
+        <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 12, letterSpacing: '.2em', color: P.dim, margin: '0 0 16px' }}>SECTION 10 — PRECIOS</div>
+        <div style={{ background: 'linear-gradient(180deg,#0b0b15,#070710)', border: `1px solid #18182a`, borderRadius: 30, padding: 'clamp(28px,4vw,56px)' }}>
+          <h2 style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 'clamp(28px,4vw,44px)', color: '#fff', margin: '0 0 8px', textAlign: 'center', letterSpacing: '-.02em' }}>Precios simples. Sin sorpresas.</h2>
+          <p style={{ color: P.muted, fontSize: 16, textAlign: 'center', margin: '0 0 38px' }}>Elegí el plan que se ajusta a tu negocio. Cancelás cuando quieras.</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 18, maxWidth: 920, margin: '0 auto' }}>
+            {PLANS.map(p => (
+              <div key={p.name} style={{ position: 'relative', background: p.featured ? 'linear-gradient(180deg,#1a1436,#0f0b1e)' : P.card, border: `1px solid ${p.featured ? P.violet : P.border}`, borderRadius: 18, padding: '28px 22px', boxShadow: p.featured ? '0 0 44px -12px rgba(124,92,252,.6)' : 'none' }}>
+                {p.featured && <div style={{ position: 'absolute', top: -11, left: '50%', transform: 'translateX(-50%)', background: P.violet, color: '#fff', fontSize: 10.5, fontWeight: 800, letterSpacing: '.06em', borderRadius: 999, padding: '4px 12px', whiteSpace: 'nowrap' }}>MÁS ELEGIDO</div>}
+                <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 18, color: '#fff' }}>{p.name}</div>
+                <div style={{ margin: '10px 0 3px' }}><span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 42, color: '#fff' }}>${p.price}</span><span style={{ color: P.muted, fontSize: 14 }}> USD/mes</span></div>
+                <div style={{ fontSize: 13, color: P.violet2, marginBottom: 18 }}>{p.cr} créditos por mes</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 22 }}>{p.feats.map(f => <div key={f} style={{ display: 'flex', gap: 8, fontSize: 13.5, color: '#c8c4de' }}><span style={{ color: P.green }}>✓</span>{f}</div>)}</div>
+                <button onClick={onRegister} style={{ width: '100%', background: p.featured ? `linear-gradient(135deg,${P.violet},${P.violetD})` : 'rgba(255,255,255,.06)', color: '#fff', border: p.featured ? 'none' : `1px solid ${P.border2}`, borderRadius: 11, padding: '12px', fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>Empezar</button>
+              </div>
+            ))}
+          </div>
+          <p style={{ textAlign: 'center', color: P.dim, fontSize: 13, marginTop: 26, lineHeight: 1.6 }}>También podés cargar <b style={{ color: P.muted }}>packs de créditos</b> por transferencia (50 → US$9 · 150 → US$25 · 500 → US$70 · 1000 → US$120). El plan gratis incluye <b style={{ color: P.muted }}>2 imágenes</b> para probar.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SectionImg({ n, label }: { n: number; label: string }) {
+  const [stage, setStage] = useState(0);
+  if (stage >= 2) return <div id={`sec-${n}`} style={{ margin: '0 auto', maxWidth: 1320, border: `1.5px dashed ${P.border2}`, borderRadius: 16, padding: '48px 20px', textAlign: 'center', color: P.muted, background: P.bg2 }}><div style={{ fontFamily: "'DM Mono',monospace", fontSize: 12, letterSpacing: '.14em', color: P.dim, marginBottom: 10 }}>SECCIÓN {n} — {label.toUpperCase()}</div><div style={{ fontSize: 15 }}>Guardá tu imagen como <b style={{ color: P.violet2 }}>public/landing/section-{n}.png</b></div></div>;
+  return <img id={`sec-${n}`} src={`/landing/section-${n}.${stage === 0 ? 'png' : 'jpg'}`} alt={label} loading="lazy" onError={() => setStage(s => s + 1)} style={{ display: 'block', width: '100%' }} />;
 }
 
 export default function LandingPage() {
   const navigate = useNavigate();
-
   const toRegister = () => navigate('/auth', { state: { tab: 'register' } });
   const toLogin = () => navigate('/auth', { state: { tab: 'login' } });
-  const toPlan = (plan: Plan) => navigate('/auth', { state: { plan, tab: 'register' } });
-
+  const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   return (
-    <div style={{ minHeight: '100vh', background: '#050508', color: '#f0f0f8', fontFamily: "'DM Sans',sans-serif", overflowX: 'hidden' }}>
-
-      {/* ── Nav ── */}
-      <nav style={{ position: 'sticky', top: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 48px', height: 58, borderBottom: '1px solid #ffffff0d', background: '#050508cc', backdropFilter: 'blur(20px)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 30, height: 30, borderRadius: 8, background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Syne',sans-serif", fontWeight: 900, fontSize: 13, color: '#fff' }}>C</div>
-          <div>
-            <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 13, letterSpacing: '.01em', lineHeight: 1 }}>CONVERSIA</div>
-            <div style={{ fontSize: 8, color: '#6b6b80', fontFamily: "'DM Mono',monospace", letterSpacing: '.1em', lineHeight: 1.2 }}>ADS SUITE</div>
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={toLogin} style={{ padding: '7px 16px', borderRadius: 8, background: 'none', border: '1px solid #ffffff14', color: '#9090a8', cursor: 'pointer', fontSize: 13, fontFamily: "'DM Sans',sans-serif" }}>
-            Iniciar sesión
-          </button>
-          <button onClick={toRegister} style={{ padding: '7px 18px', borderRadius: 8, background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', border: 'none', color: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: "'DM Sans',sans-serif", boxShadow: '0 4px 20px #7c5cfc40' }}>
-            Empezar gratis
-          </button>
-        </div>
-      </nav>
-
-      {/* ── Hero ── */}
-      <div style={{ position: 'relative', padding: '100px 24px 0', textAlign: 'center', overflow: 'hidden' }}>
-        {/* Background glows */}
-        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-          <div style={{ position: 'absolute', width: 900, height: 900, borderRadius: '50%', background: 'radial-gradient(circle,#7c5cfc18 0%,transparent 60%)', top: -300, left: '50%', transform: 'translateX(-50%)' }} />
-          <div style={{ position: 'absolute', width: 500, height: 500, borderRadius: '50%', background: 'radial-gradient(circle,#4da6ff10 0%,transparent 65%)', top: 0, right: '5%' }} />
-          <div style={{ position: 'absolute', width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle,#ff6b6b08 0%,transparent 65%)', top: 100, left: '5%' }} />
-        </div>
-
-        {/* Badge */}
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#7c5cfc12', border: '1px solid #7c5cfc30', borderRadius: 100, padding: '6px 16px', fontSize: 12, color: '#9d7dff', fontFamily: "'DM Mono',monospace", marginBottom: 32, animation: 'fadeUp .5s ease both' }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#7c5cfc', display: 'inline-block', boxShadow: '0 0 8px #7c5cfc' }} />
-          Automatización completa con IA · 2026
-        </div>
-
-        <h1 style={{ fontFamily: "'Syne',sans-serif", fontWeight: 900, fontSize: 'clamp(38px,6vw,72px)', lineHeight: 1.06, maxWidth: 820, margin: '0 auto 12px', letterSpacing: '-.03em', animation: 'fadeUp .6s ease .1s both' }}>
-          Meta Ads que se crean,
-        </h1>
-        <h1 style={{ fontFamily: "'Syne',sans-serif", fontWeight: 900, fontSize: 'clamp(38px,6vw,72px)', lineHeight: 1.06, maxWidth: 820, margin: '0 auto 32px', letterSpacing: '-.03em', background: 'linear-gradient(135deg,#9d7dff 0%,#4da6ff 50%,#7effd4 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', animation: 'fadeUp .6s ease .15s both' }}>
-          optimizan y reportan solos.
-        </h1>
-
-        <p style={{ fontSize: 18, color: '#7070a0', maxWidth: 520, margin: '0 auto 44px', lineHeight: 1.75, animation: 'fadeUp .6s ease .2s both' }}>
-          Generá creativos virales con IA, publicá campañas y redirigí leads a WhatsApp.<br />Sin agencias. Sin conocimientos técnicos.
-        </p>
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap', animation: 'fadeUp .6s ease .25s both' }}>
-          <button onClick={toRegister} style={{ padding: '15px 36px', fontSize: 15, fontWeight: 700, borderRadius: 12, background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', border: 'none', color: '#fff', cursor: 'pointer', boxShadow: '0 8px 40px #7c5cfc50', fontFamily: "'DM Sans',sans-serif" }}>
-            Comenzar gratis — 7 días →
-          </button>
-          <button onClick={toLogin} style={{ padding: '14px 28px', fontSize: 15, fontWeight: 500, borderRadius: 12, background: 'none', border: '1px solid #ffffff14', color: '#7070a0', cursor: 'pointer', fontFamily: "'DM Sans',sans-serif" }}>
-            Ya tengo cuenta
-          </button>
-        </div>
-
-        <div style={{ fontSize: 12, color: '#40405a', fontFamily: "'DM Mono',monospace", marginTop: 20, animation: 'fadeUp .6s ease .3s both' }}>
-          Sin tarjeta de crédito · Cancelás cuando querés · Setup en 2 min
-        </div>
-
-        {/* Product mockup */}
-        <div style={{ maxWidth: 860, margin: '64px auto -1px', animation: 'fadeUp .9s ease .4s both', position: 'relative' }}>
-          {/* Glow under the card */}
-          <div style={{ position: 'absolute', bottom: 0, left: '10%', right: '10%', height: 80, background: 'linear-gradient(#7c5cfc20,transparent)', filter: 'blur(24px)', pointerEvents: 'none' }} />
-
-          {/* Browser chrome */}
-          <div style={{ background: '#0d0d14', border: '1px solid #ffffff0f', borderRadius: '14px 14px 0 0', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ display: 'flex', gap: 5 }}>
-              {['#ff5f57','#febc2e','#28c840'].map((c,i) => <div key={i} style={{ width: 10, height: 10, borderRadius: '50%', background: c }} />)}
-            </div>
-            <div style={{ flex: 1, background: '#1a1a26', borderRadius: 6, padding: '4px 12px', fontSize: 11, color: '#40405a', fontFamily: "'DM Mono',monospace", textAlign: 'center', maxWidth: 280, margin: '0 auto' }}>
-              app.conversia.ai/dashboard
-            </div>
-          </div>
-
-          {/* Dashboard content */}
-          <div style={{ background: '#0a0a10', border: '1px solid #ffffff0f', borderTop: 'none', borderRadius: '0 0 14px 14px', padding: 20 }}>
-            {/* Metrics row */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginBottom: 12 }}>
-              {[
-                { icon: '📊', label: 'ROAS', val: '8.4×', color: '#7effd4' },
-                { icon: '💬', label: 'Leads hoy', val: '47', color: '#4da6ff' },
-                { icon: '🎯', label: 'CTR', val: '4.8%', color: '#9d7dff' },
-                { icon: '💰', label: 'Gasto', val: '$2.3k', color: '#ffbd2e' },
-              ].map((m, i) => (
-                <div key={i} style={{ background: '#12121c', border: '1px solid #ffffff08', borderRadius: 10, padding: '12px 14px' }}>
-                  <div style={{ fontSize: 11, color: '#50507a', fontFamily: "'DM Mono',monospace", textTransform: 'uppercase', letterSpacing: '.08em', marginBottom: 6 }}>{m.icon} {m.label}</div>
-                  <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 24, color: m.color }}>{m.val}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* Bottom row */}
-            <div style={{ display: 'grid', gridTemplateColumns: '3fr 2fr', gap: 10 }}>
-              {/* Chart placeholder */}
-              <div style={{ background: '#12121c', border: '1px solid #ffffff08', borderRadius: 10, padding: '14px', height: 100 }}>
-                <div style={{ fontSize: 11, color: '#50507a', fontFamily: "'DM Mono',monospace", marginBottom: 10 }}>ROAS últimos 7 días</div>
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 5, height: 55 }}>
-                  {[45, 60, 50, 75, 65, 85, 84].map((h, i) => (
-                    <div key={i} style={{ flex: 1, background: i === 6 ? 'linear-gradient(#9d7dff,#4da6ff)' : '#1e1e32', borderRadius: '3px 3px 0 0', height: `${h}%` }} />
-                  ))}
-                </div>
-              </div>
-
-              {/* Leads feed */}
-              <div style={{ background: '#12121c', border: '1px solid #ffffff08', borderRadius: 10, padding: '14px' }}>
-                <div style={{ fontSize: 11, color: '#50507a', fontFamily: "'DM Mono',monospace", marginBottom: 10 }}>💬 LEADS EN VIVO</div>
-                {[['L', 'Lucas M. — Nike Air Max', '2m'], ['S', 'Sofía R. — Talle 38?', '6m'], ['C', 'Carlos B. — Precio?', '11m']].map(([av, msg, t], i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 0', borderBottom: i < 2 ? '1px solid #ffffff06' : 'none' }}>
-                    <div style={{ width: 20, height: 20, borderRadius: '50%', background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 700, flexShrink: 0 }}>{av}</div>
-                    <div style={{ fontSize: 11, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#c0c0d8' }}>{msg}</div>
-                    <div style={{ fontSize: 9, color: '#40405a', fontFamily: "'DM Mono',monospace", flexShrink: 0 }}>{t}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Ticker ── */}
-      <div style={{ background: 'linear-gradient(90deg,#7c5cfc,#4da6ff)', padding: '14px 0', overflow: 'hidden', position: 'relative' }}>
-        <div style={{ display: 'flex', gap: 48, whiteSpace: 'nowrap', animation: 'ticker 18s linear infinite' }}>
-          {[...TICKER, ...TICKER, ...TICKER].map((t, i) => (
-            <span key={i} style={{ fontSize: 13, fontWeight: 600, fontFamily: "'DM Mono',monospace", flexShrink: 0 }}>
-              ✦ {t}
-            </span>
-          ))}
-        </div>
-        <style>{`@keyframes ticker { from { transform: translateX(0) } to { transform: translateX(-33.33%) } }`}</style>
-      </div>
-
-      {/* ── Stats ── */}
-      <div style={{ padding: '70px 48px', borderBottom: '1px solid #ffffff08' }}>
-        <div style={{ maxWidth: 900, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 2 }}>
-          {[['8.4×', 'ROAS promedio'], ['+340%', 'Más leads'], ['92%', 'Tasa de entrega'], ['-68%', 'Costo por lead']].map(([val, label], i) => (
-            <Fade key={i} delay={i * 80}>
-              <div style={{ textAlign: 'center', padding: '20px 16px', borderRight: i < 3 ? '1px solid #ffffff08' : 'none' }}>
-                <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 900, fontSize: 44, background: 'linear-gradient(135deg,#9d7dff,#4da6ff)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', lineHeight: 1 }}>{val}</div>
-                <div style={{ fontSize: 12, color: '#50507a', marginTop: 8, fontFamily: "'DM Mono',monospace", textTransform: 'uppercase', letterSpacing: '.1em' }}>{label}</div>
-              </div>
-            </Fade>
-          ))}
-        </div>
-      </div>
-
-      {/* ── How it works ── */}
-      <div style={{ padding: '80px 48px' }}>
-        <div style={{ maxWidth: 960, margin: '0 auto' }}>
-          <Fade>
-            <div style={{ textAlign: 'center', marginBottom: 60 }}>
-              <div style={{ fontSize: 11, color: '#7c5cfc', fontFamily: "'DM Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', marginBottom: 14 }}>Cómo funciona</div>
-              <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 40, letterSpacing: '-.03em' }}>Del producto al lead<br /><span style={{ color: '#50507a', fontWeight: 400, fontSize: 32 }}>en 10 minutos</span></div>
-            </div>
-          </Fade>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 1, background: '#ffffff08', border: '1px solid #ffffff08', borderRadius: 16, overflow: 'hidden' }}>
-            {[
-              { n: '01', icon: '📦', title: 'Subís el producto', desc: 'Imagen, precio y descripción. 2 minutos.' },
-              { n: '02', icon: '🤖', title: 'La IA lo analiza', desc: 'Audiencia, tendencias y estrategia perfecta.' },
-              { n: '03', icon: '🎬', title: 'Genera creativos', desc: 'Reels, stories y feed con hooks virales.' },
-              { n: '04', icon: '🚀', title: 'Publica y optimiza', desc: 'Directo en Meta Ads. Leads a WhatsApp.' },
-            ].map((s, i) => (
-              <Fade key={i} delay={i * 100}>
-                <div style={{ background: '#050508', padding: '30px 22px', textAlign: 'center', borderRight: i < 3 ? '1px solid #ffffff08' : 'none', height: '100%' }}>
-                  <div style={{ width: 42, height: 42, borderRadius: 12, background: '#0d0d18', border: '1px solid #ffffff0d', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, margin: '0 auto 16px' }}>{s.icon}</div>
-                  <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: '#7c5cfc', marginBottom: 8, letterSpacing: '.1em' }}>{s.n}</div>
-                  <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 14, marginBottom: 8 }}>{s.title}</div>
-                  <div style={{ fontSize: 12, color: '#50507a', lineHeight: 1.65 }}>{s.desc}</div>
-                </div>
-              </Fade>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Features ── */}
-      <div style={{ padding: '40px 48px 80px', background: '#08080f', borderTop: '1px solid #ffffff08', borderBottom: '1px solid #ffffff08' }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto' }}>
-          <Fade>
-            <div style={{ textAlign: 'center', marginBottom: 56 }}>
-              <div style={{ fontSize: 11, color: '#7c5cfc', fontFamily: "'DM Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', marginBottom: 14 }}>Características</div>
-              <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 40, letterSpacing: '-.03em' }}>Todo incluido</div>
-            </div>
-          </Fade>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-            {FEATURES.map((f, i) => (
-              <Fade key={i} delay={i * 60}>
-                <div style={{ background: '#050508', border: '1px solid #ffffff0a', borderRadius: 14, padding: '24px', height: '100%' }}>
-                  <div style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg,#7c5cfc18,#4da6ff18)', border: '1px solid #7c5cfc20', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, marginBottom: 16 }}>{f.icon}</div>
-                  <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 15, marginBottom: 8 }}>{f.title}</div>
-                  <div style={{ fontSize: 13, color: '#50507a', lineHeight: 1.7 }}>{f.desc}</div>
-                </div>
-              </Fade>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Testimonials ── */}
-      <div style={{ padding: '80px 48px' }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto' }}>
-          <Fade>
-            <div style={{ textAlign: 'center', marginBottom: 52 }}>
-              <div style={{ fontSize: 11, color: '#7c5cfc', fontFamily: "'DM Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', marginBottom: 14 }}>Resultados reales</div>
-              <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 40, letterSpacing: '-.03em' }}>Resultados de usuarios reales</div>
-            </div>
-          </Fade>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-            {TESTIMONIALS.map((t, i) => (
-              <Fade key={i} delay={i * 100}>
-                <div style={{ background: '#08080f', border: '1px solid #ffffff0a', borderRadius: 16, padding: '26px', display: 'flex', flexDirection: 'column', gap: 16, height: '100%' }}>
-                  <div style={{ fontSize: 13, color: '#9d7dff', letterSpacing: '.15em' }}>★★★★★</div>
-                  <div style={{ fontSize: 15, color: '#c8c8e0', lineHeight: 1.75, flex: 1, fontStyle: 'italic' }}>"{t.text}"</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14 }}>{t.avatar}</div>
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#e0e0f0' }}>{t.name}</div>
-                      <div style={{ fontSize: 11, color: '#50507a' }}>{t.role}</div>
-                    </div>
-                  </div>
-                </div>
-              </Fade>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── Pricing ── */}
-      <div style={{ padding: '40px 48px 80px', background: '#08080f', borderTop: '1px solid #ffffff08' }}>
-        <div style={{ maxWidth: 980, margin: '0 auto' }}>
-          <Fade>
-            <div style={{ textAlign: 'center', marginBottom: 52 }}>
-              <div style={{ fontSize: 11, color: '#7c5cfc', fontFamily: "'DM Mono',monospace", letterSpacing: '.16em', textTransform: 'uppercase', marginBottom: 14 }}>Precios</div>
-              <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 800, fontSize: 40, marginBottom: 12, letterSpacing: '-.03em' }}>Elegí tu plan</div>
-              <div style={{ fontSize: 15, color: '#50507a' }}>7 días gratis en todos los planes. Cancelás cuando querés.</div>
-            </div>
-          </Fade>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-            {PLANS.map((plan, i) => (
-              <Fade key={plan.id} delay={i * 80}>
-                <div style={{ background: plan.featured ? '#0d0d1a' : '#050508', border: `1px solid ${plan.featured ? '#7c5cfc50' : '#ffffff0a'}`, borderRadius: 18, padding: '28px', position: 'relative', display: 'flex', flexDirection: 'column', height: '100%', boxShadow: plan.featured ? '0 0 60px #7c5cfc18' : 'none' }}>
-                  {plan.featured && (
-                    <div style={{ position: 'absolute', top: -13, left: '50%', transform: 'translateX(-50%)', background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', color: '#fff', fontSize: 10, fontWeight: 800, padding: '4px 16px', borderRadius: 100, fontFamily: "'DM Mono',monospace", whiteSpace: 'nowrap', letterSpacing: '.08em' }}>
-                      ✦ MÁS POPULAR
-                    </div>
-                  )}
-                  <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 700, fontSize: 17, marginBottom: 4 }}>{plan.name}</div>
-                  <div style={{ fontSize: 12, color: '#50507a', marginBottom: 20 }}>
-                    {plan.id === 'starter' ? 'Para empezar y validar' : plan.id === 'growth' ? 'Para crecer con fuerza' : 'Para escalar sin límites'}
-                  </div>
-                  <div style={{ marginBottom: 24 }}>
-                    <span style={{ fontFamily: "'Syne',sans-serif", fontWeight: 900, fontSize: 52, letterSpacing: '-.04em', lineHeight: 1 }}>${plan.price}</span>
-                    <span style={{ fontSize: 13, color: '#50507a', marginLeft: 4 }}>USD/mes</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 28, flex: 1 }}>
-                    {plan.features.map((f, j) => (
-                      <div key={j} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: '#c0c0d8' }}>
-                        <span style={{ color: '#7effd4', fontSize: 11, marginTop: 2, flexShrink: 0 }}>✓</span>{f}
-                      </div>
-                    ))}
-                    {plan.no.map((f, j) => (
-                      <div key={j} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: '#30304a' }}>
-                        <span style={{ fontSize: 11, marginTop: 2, flexShrink: 0 }}>✕</span>{f}
-                      </div>
-                    ))}
-                  </div>
-                  <button onClick={() => toPlan(plan)} style={{ width: '100%', padding: '13px', fontSize: 14, fontWeight: 700, borderRadius: 12, cursor: 'pointer', fontFamily: "'DM Sans',sans-serif", background: plan.featured ? 'linear-gradient(135deg,#7c5cfc,#4da6ff)' : 'none', color: plan.featured ? '#fff' : '#9d7dff', border: plan.featured ? 'none' : '1.5px solid #7c5cfc60', boxShadow: plan.featured ? '0 8px 30px #7c5cfc40' : 'none', transition: 'opacity .15s' }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.opacity = '.85'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.opacity = '1'; }}>
-                    Empezar con {plan.name} →
-                  </button>
-                </div>
-              </Fade>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* ── CTA final ── */}
-      <div style={{ padding: '100px 24px', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 60% 50% at 50% 50%,#7c5cfc12,transparent)', pointerEvents: 'none' }} />
-        <Fade>
-          <div style={{ fontFamily: "'Syne',sans-serif", fontWeight: 900, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.03em', marginBottom: 16, lineHeight: 1.1 }}>
-            Empezá hoy.<br />
-            <span style={{ background: 'linear-gradient(135deg,#9d7dff,#4da6ff,#7effd4)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              Resultados esta semana.
-            </span>
-          </div>
-          <p style={{ fontSize: 17, color: '#50507a', maxWidth: 440, margin: '0 auto 40px', lineHeight: 1.7 }}>
-            7 días gratis, sin tarjeta de crédito.<br />Cancelás cuando querés.
-          </p>
-          <button onClick={toRegister} style={{ padding: '16px 44px', fontSize: 16, fontWeight: 700, borderRadius: 14, background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', border: 'none', color: '#fff', cursor: 'pointer', boxShadow: '0 12px 50px #7c5cfc50', fontFamily: "'DM Sans',sans-serif" }}>
-            Crear mi cuenta gratis →
-          </button>
-          <div style={{ fontSize: 12, color: '#30304a', fontFamily: "'DM Mono',monospace", marginTop: 18 }}>
-            Setup en 2 minutos · Sin tarjeta · Cancelás en cualquier momento
-          </div>
-        </Fade>
-      </div>
-
-      {/* ── Footer ── */}
-      <div style={{ padding: '22px 48px', borderTop: '1px solid #ffffff08', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ width: 22, height: 22, borderRadius: 6, background: 'linear-gradient(135deg,#7c5cfc,#4da6ff)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Syne',sans-serif", fontWeight: 900, fontSize: 9, color: '#fff' }}>C</div>
-          <span style={{ fontSize: 12, color: '#30304a', fontFamily: "'DM Mono',monospace" }}>CONVERSIA ADS · 2026</span>
-        </div>
-        <div style={{ display: 'flex', gap: 24, fontSize: 12, color: '#30304a', fontFamily: "'DM Mono',monospace" }}>
-          {['Términos', 'Privacidad', 'Soporte'].map(t => <span key={t} style={{ cursor: 'pointer' }}>{t}</span>)}
-        </div>
-      </div>
-
+    <div style={{ background: P.bg, minHeight: '100vh', color: P.text, fontFamily: "'Inter',system-ui,sans-serif", overflowX: 'hidden' }}>
       <style>{`
-        @keyframes fadeUp { from { opacity:0; transform:translateY(20px) } to { opacity:1; transform:none } }
-        * { box-sizing: border-box; }
+        @media (max-width:860px){ .lp-hero{grid-template-columns:1fr !important} .lp-navlinks{display:none !important} .lp-tag{display:none !important} }
+        html{scroll-behavior:smooth}
       `}</style>
+      <Hero toRegister={toRegister} toLogin={toLogin} go={go} />
+      <div style={{ maxWidth: 1320, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 0 40px' }}>
+        {SECTIONS.map(s => <SectionImg key={s.n} n={s.n} label={s.label} />)}
+        <Pricing onRegister={toRegister} />
+        <SectionImg n={11} label="Gracias" />
+      </div>
+      <button onClick={toRegister} style={{ position: 'fixed', bottom: 20, right: 20, zIndex: 50, ...btnPrimary, padding: '14px 22px', fontSize: 15, boxShadow: '0 16px 34px -12px #000' }}>Empezar gratis →</button>
     </div>
   );
 }

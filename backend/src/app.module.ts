@@ -16,9 +16,11 @@ import { ReportsModule } from './reports/reports.module';
 import { AdminModule } from './admin/admin.module';
 import { HealthModule } from './health/health.module';
 import { UploadsModule } from './uploads/uploads.module';
-import { AiTrainingModule } from './ai-training/ai-training.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { GenerativeModule } from './generative/generative.module';
+import { CreativeModule } from './creative/creative.module';
+import { CreditsModule } from './credits/credits.module';
+import { WorkspaceModule } from './workspace/workspace.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import configuration from './config/configuration';
 
@@ -74,9 +76,11 @@ import configuration from './config/configuration';
     AdminModule,
     HealthModule,
     UploadsModule,
-    AiTrainingModule,
     IntegrationsModule,
     GenerativeModule,
+    CreativeModule,
+    CreditsModule,
+    WorkspaceModule,
   ],
 })
 export class AppModule implements NestModule {

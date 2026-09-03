@@ -70,6 +70,13 @@ export default () => ({
 
   openai: {
     apiKey: process.env.OPENAI_API_KEY ?? '',
+    chatModel: process.env.OPENAI_CHAT_MODEL ?? 'gpt-4o-mini', // brain: análisis/estrategia/prompts/copy
+  },
+
+  magnific: {
+    apiKey: process.env.MAGNIFIC_API_KEY ?? '',
+    videoModel: process.env.MAGNIFIC_VIDEO_MODEL ?? 'kling-v2', // Kling image-to-video
+    videoDuration: process.env.MAGNIFIC_VIDEO_DURATION ?? '5',  // "5" | "10" seconds
   },
 
   r2: {
